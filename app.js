@@ -17,6 +17,71 @@ const ZONES = [
 ];
 const ZONE = Object.fromEntries(ZONES.map((z) => [z.id, z]));
 
+/* ---------- Board map ----------
+   One half of the board, as in the user's photo (labels at the top). The other half is its mirror.
+   Each printed line joins the two holes that one handle's two pegs go into: one line = one position. */
+const BOARD_W = 1560;
+const HOLES = {
+  A: [75, 85], B: [220, 122], C: [375, 85], D: [478, 98], E: [588, 85],
+  F: [100, 233], G: [310, 233], H: [620, 233],
+  I: [75, 380], J: [220, 343], K: [375, 380], L: [478, 367], M: [588, 380],
+};
+// Holes whose ring is printed in each zone's colour
+const ZONE_HOLES = { dada: 'ABCIJK', bahu: 'EGHM', trisep: 'DL', belakang: 'F' };
+const POSITIONS = {
+  dada: [
+    ['A', 'I', 'Lebar lurus', 'Tangan paling lebar, handle lurus.'],
+    ['A', 'J', 'Lebar · bentuk V', 'Handle serong, hujung atas ke luar.'],
+    ['B', 'I', 'Lebar · bentuk A', 'Handle serong, hujung atas ke dalam.'],
+    ['B', 'K', 'Sederhana · bentuk V', 'Lebih rapat, hujung atas ke luar.'],
+    ['C', 'J', 'Sederhana · bentuk A', 'Lebih rapat, hujung atas ke dalam.'],
+    ['C', 'K', 'Sederhana lurus', 'Lebih kurang selebar bahu, handle lurus.'],
+  ],
+  bahu: [
+    ['G', 'H', 'Melintang', 'Handle melintang, selari dengan papan.'],
+    ['E', 'M', 'Rapat lurus', 'Handle lurus, dekat tengah papan.'],
+  ],
+  trisep: [
+    ['C', 'L', 'Rapat · bentuk V', 'Handle serong, hujung atas ke luar.'],
+    ['D', 'K', 'Rapat · bentuk A', 'Handle serong, hujung atas ke dalam.'],
+    ['D', 'M', 'Paling rapat · bentuk V', 'Dekat tengah, hujung atas ke luar.'],
+    ['E', 'L', 'Paling rapat · bentuk A', 'Dekat tengah, hujung atas ke dalam.'],
+  ],
+  belakang: [
+    ['F', 'C', 'Serong atas', 'Ikut garisan kuning ke atas. Tangan lebar.'],
+    ['F', 'K', 'Serong bawah', 'Ikut garisan kuning ke bawah. Tangan lebar.'],
+  ],
+};
+ZONES.forEach((z) => { z.positions = POSITIONS[z.id].map(([a, b, name, desc]) => ({ a, b, name, desc })); });
+
+const BOARD_PATH = 'M40,8 H560 C640,8 680,52 760,52 H800 C880,52 920,8 1000,8 H1520 Q1552,8 1552,40 V425 Q1552,457 1520,457 H1000 C920,457 880,413 800,413 H760 C680,413 640,457 560,457 H40 Q8,457 8,425 V40 Q8,8 40,8 Z';
+/* Board diagram. `pos` = index of the position to show as two handles (null = none). */
+function boardSVG(z, pos) {
+  const pt = (k, side) => { const [x, y] = HOLES[k]; return side ? [BOARD_W - x, y] : [x, y]; };
+  const ring = ZONE_HOLES[z.id];
+  const line = (a, b, cls) => `<line class="${cls}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
+  let lines = '', holes = '', on = '';
+  [0, 1].forEach((side) => {
+    z.positions.forEach((p) => { lines += line(pt(p.a, side), pt(p.b, side), 'ln'); });
+    Object.keys(HOLES).forEach((k) => {
+      const [x, y] = pt(k, side);
+      holes += `<circle class="ring${ring.includes(k) ? ' z' : ''}" cx="${x}" cy="${y}" r="40"/><circle class="hole" cx="${x}" cy="${y}" r="24"/>`;
+    });
+    if (pos != null) {
+      const p = z.positions[pos];
+      const a = pt(p.a, side), b = pt(p.b, side);
+      on += `<circle class="on-out" cx="${a[0]}" cy="${a[1]}" r="44"/><circle class="on-out" cx="${b[0]}" cy="${b[1]}" r="44"/>`;
+      on += line(a, b, 'h-out');
+      on += `<circle class="on" cx="${a[0]}" cy="${a[1]}" r="40"/><circle class="on" cx="${b[0]}" cy="${b[1]}" r="40"/>`;
+      on += line(a, b, 'h');
+    }
+  });
+  return `<svg class="board" viewBox="0 0 ${BOARD_W} 465" aria-hidden="true"><path class="bd" d="${BOARD_PATH}"/><line class="seam" x1="780" y1="56" x2="780" y2="409"/>${lines}${holes}${on}</svg>`;
+}
+// Board colours when drawn on top of a zone-coloured screen
+const boardOnZone = (z) => `--bd:rgba(0,0,0,.2);--bh:rgba(0,0,0,.32);--br:${z.ink}30;--bz:${z.ink}70;--bon:${z.ink};--bout:${z.color}`;
+const boardOnSurface = (z) => `--bz:${z.color};--bon:${z.color}`;
+
 const LEVELS = [
   { sets: 2, reps: 6 },
   { sets: 2, reps: 8 },
@@ -45,6 +110,8 @@ const I = {
   hand: svg('<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11M12 10V4.5a1.5 1.5 0 0 1 3 0V11M15 10.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L3.4 14.6a1.6 1.6 0 0 1 2.5-2L9 15V7.5a1.5 1.5 0 0 0-3 0"/>'),
   minus: svg('<path d="M6 12h12"/>'),
   plus: svg('<path d="M12 6v12M6 12h12"/>'),
+  arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  rotate: svg('<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>'),
 };
 const MARK = `<svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
   <circle cx="16" cy="6.5" r="4.6" fill="#E9857A"/><circle cx="25.5" cy="16" r="4.6" fill="#A45A5A"/>
@@ -58,7 +125,7 @@ const DEFAULTS = {
   level: 1,
   levelProgress: 0,
   sessions: [],
-  settings: { theme: 'auto', mode: 'camera', sens: 50, restSet: 40, restZone: 60, beep: true },
+  settings: { theme: 'auto', mode: 'camera', sens: 50, restSet: 40, restZone: 60, beep: true, freeSets: 3, freeReps: 10 },
 };
 function load() {
   try {
@@ -294,7 +361,7 @@ function renderHome() {
 
     <section class="greet">
       <p>${greeting()},</p>
-      <h1 class="display">Jom tekan.</h1>
+      <h1 class="display">Jom Push Up!!</h1>
     </section>
 
     <section class="hero">
@@ -310,6 +377,19 @@ function renderHome() {
         ${ZONES.map((z) => `<div class="zone-chip" style="--c:${z.color}"><i></i>${z.name}</div>`).join('')}
       </div>
       <button class="btn-go" id="startBtn"><span>Jom Mula</span><span class="go-ico">${I.play}</span></button>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h3 class="card-title">Mode Bebas</h3>
+        <small class="muted">Pilih satu zon</small>
+      </div>
+      <div class="free-grid">
+        ${ZONES.map((z) => `<button class="ztile" data-free="${z.id}" style="--c:${z.color};--ink:${z.ink}">
+          <span><b>${z.name}</b><small>${z.en}</small></span>
+          <span class="ztile-foot"><small>${z.positions.length} posisi</small>${I.arrow}</span>
+        </button>`).join('')}
+      </div>
     </section>
 
     <section class="card">
@@ -339,7 +419,8 @@ function renderHome() {
     S.settings.theme = currentTheme() === 'dark' ? 'light' : 'dark';
     save(); applyTheme(); renderHome();
   };
-  $('#startBtn').onclick = openSetup;
+  $('#startBtn').onclick = () => { plan = null; openSetup(); };
+  $$('[data-free]').forEach((b) => { b.onclick = () => openZone(ZONE[b.dataset.free]); });
 }
 
 /* ==========================================================
@@ -414,7 +495,7 @@ function renderProgress() {
         }).join('');
         return `<li>
           <div class="mini-zones" aria-hidden="true">${bars}</div>
-          <div class="when"><b>${DAY_NAME[mondayIndex(d)]}, ${d.getDate()} ${MONTH[d.getMonth()]}</b><span>Level ${pad2(s.level)} · ${fmtTime(s.dur)} min${s.complete ? '' : ' · tak habis'}</span></div>
+          <div class="when"><b>${DAY_NAME[mondayIndex(d)]}, ${d.getDate()} ${MONTH[d.getMonth()]}</b><span>${s.kind === 'bebas' && ZONE[s.zone] ? `Bebas · ${ZONE[s.zone].name}` : `Level ${pad2(s.level)}`} · ${fmtTime(s.dur)} min${s.complete ? '' : ' · tak habis'}</span></div>
           <div class="r"><span class="dot">${s.total}</span><small>reps</small></div>
         </li>`;
       }).join('')}</ul>`
@@ -571,7 +652,7 @@ function drawSetup(msg) {
   $('#setup').innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Setup sesi">
     <div class="grab"></div>
     <h2 class="display">Setup sesi</h2>
-    <p>Pilih cara app kira rep kau.</p>
+    <p>${planLabel()} · pilih cara app kira rep kau.</p>
     <div class="modes">
       <button class="mode ${cam ? 'on' : ''}" data-mode="camera">${I.camera}<b>Kamera</b><span>Phone bawah dada. Dada turun = 1 rep.</span></button>
       <button class="mode ${!cam ? 'on' : ''}" data-mode="touch">${I.hand}<b>Sentuh</b><span>Sentuh skrin dengan dada / hidung.</span></button>
@@ -634,14 +715,84 @@ function bindSetupSensor() {
 }
 
 /* ==========================================================
+   Mode Bebas: one zone, one position (or rotate through all)
+   ========================================================== */
+let plan = null; // null = full 4-zone session; else { zone, pos: index | 'all', sets, reps }
+let zoneSel = 0;
+const planLabel = () => (plan
+  ? `Mode Bebas · ${plan.zone.name} · ${plan.sets} × ${plan.reps}`
+  : `Sesi penuh · 4 zon · Level ${pad2(S.level)}`);
+
+function openZone(z) {
+  Sound.unlock();
+  zoneSel = 0;
+  const wrap = $('#zone');
+  wrap.hidden = false;
+  drawZone(z);
+  wrap.onclick = (e) => { if (e.target === wrap) closeZone(); };
+}
+function closeZone() { const w = $('#zone'); w.hidden = true; w.innerHTML = ''; }
+function drawZone(z) {
+  const opts = z.positions.map((p, i) => `<button class="pos ${zoneSel === i ? 'on' : ''}" data-pos="${i}" style="${boardOnSurface(z)}">
+      ${boardSVG(z, i)}
+      <span class="pos-txt"><b><em class="dot">${pad2(i + 1)}</em>${p.name}</b><span>${p.desc}</span></span>
+    </button>`).join('');
+  const all = z.positions.length > 1
+    ? `<button class="pos pos-all ${zoneSel === 'all' ? 'on' : ''}" data-pos="all">${I.rotate}<span class="pos-txt"><b>Pusing semua posisi</b><span>Setiap set tukar ke posisi seterusnya.</span></span></button>`
+    : '';
+  $('#zone').innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Mode Bebas ${z.name}">
+    <div class="grab"></div>
+    <div class="eyebrow">Mode Bebas · Lubang ${z.hole.toLowerCase()}</div>
+    <h2 class="display">${z.name}</h2>
+    <p>${z.en} · ${z.positions.length} posisi. Pilih satu, letak handle ikut gambar.</p>
+    <div class="pos-list">${opts}${all}</div>
+    <div class="sheet-foot">
+      <div class="foot-steps">
+        <div><span class="eyebrow">Set</span>${stepper('freeSets', S.settings.freeSets, '')}</div>
+        <div><span class="eyebrow">Reps</span>${stepper('freeReps', S.settings.freeReps, '')}</div>
+      </div>
+      <button class="btn-primary" id="zoneGo">Seterusnya</button>
+      <button class="btn-ghost" id="zoneCancel">Batal</button>
+    </div>
+  </div>`;
+  const el = $('#zone');
+  $$('[data-pos]', el).forEach((b) => b.addEventListener('click', () => {
+    zoneSel = b.dataset.pos === 'all' ? 'all' : +b.dataset.pos;
+    $$('[data-pos]', el).forEach((x) => x.classList.toggle('on', x === b));
+  }));
+  $$('[data-step]', el).forEach((g) => g.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const k = g.dataset.step;
+    const [lo, hi] = k === 'freeSets' ? [1, 8] : [3, 50];
+    S.settings[k] = Math.min(hi, Math.max(lo, S.settings[k] + +b.dataset.d));
+    save();
+    $('output', g).textContent = S.settings[k];
+  }));
+  $('#zoneGo').onclick = () => {
+    plan = { zone: z, pos: zoneSel, sets: S.settings.freeSets, reps: S.settings.freeReps };
+    closeZone();
+    openSetup();
+  };
+  $('#zoneCancel').onclick = closeZone;
+}
+
+/* ==========================================================
    Workout session
    ========================================================== */
 const W = { active: false };
 
 function buildSteps() {
-  const L = levelCfg();
   const sets = [];
-  ZONES.forEach((z, zi) => { for (let s = 1; s <= L.sets; s++) sets.push({ type: 'set', zone: z, zi, set: s, sets: L.sets, target: L.reps }); });
+  if (plan) {
+    const z = plan.zone, n = z.positions.length;
+    for (let s = 1; s <= plan.sets; s++) {
+      sets.push({ type: 'set', zone: z, zi: 0, set: s, sets: plan.sets, target: plan.reps, pos: plan.pos === 'all' ? (s - 1) % n : plan.pos });
+    }
+  } else {
+    // Full session: each set of a zone moves to that zone's next position
+    const L = levelCfg();
+    ZONES.forEach((z, zi) => { for (let s = 1; s <= L.sets; s++) sets.push({ type: 'set', zone: z, zi, set: s, sets: L.sets, target: L.reps, pos: (s - 1) % z.positions.length }); });
+  }
   const steps = [{ type: 'ready', dur: 5, next: sets[0] }];
   sets.forEach((st, i) => {
     steps.push(st);
@@ -721,9 +872,10 @@ function renderSet(st) {
     <div class="w-body">
       <span class="hole" style="--h:${z.holeHex}"><i></i>Lubang ${z.hole.toUpperCase()}</span>
       <h2 class="w-zone display">${z.name}</h2>
-      <p class="w-sub">${z.en} · Set ${st.set}/${st.sets} · Zon ${st.zi + 1}/4</p>
+      <p class="w-sub">${z.en} · Set ${st.set}/${st.sets} · ${plan ? 'Mode Bebas' : `Zon ${st.zi + 1}/4`}</p>
+      <div class="w-board" style="${boardOnZone(z)}">${boardSVG(z, st.pos)}<span>Posisi ${pad2(st.pos + 1)} · ${z.positions[st.pos].name}</span></div>
       <div class="w-count"><span class="n dot" id="wN">00</span><span class="of dot">/${pad2(st.target)}</span></div>
-      <p class="w-hint">${touch ? 'Sentuh skrin dengan dada / hidung setiap rep.' : z.hint}</p>
+      <p class="w-hint">${touch ? 'Sentuh skrin dengan dada / hidung setiap rep.' : z.positions[st.pos].desc}</p>
       ${touch ? '' : '<div class="w-meter" aria-hidden="true"><i id="wFill"></i><em id="wMark"></em></div>'}
     </div>
     <div class="w-actions">
@@ -798,9 +950,13 @@ function renderRest(st) {
           <circle class="prg" id="rPrg" cx="130" cy="130" r="120" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>
         <div class="mid"><span class="dot" id="rT">${ready ? st.dur : fmtTime(st.dur)}</span></div>
       </div>
-      <div class="next">
-        <div class="sw" style="--c:${nx.zone.color}"></div>
-        <div><span>Next up</span><b>${nx.zone.name} · Set ${nx.set}/${nx.sets}</b><span>Lubang ${nx.zone.hole.toLowerCase()} · ${nx.target} reps</span></div>
+      <div class="next" style="${boardOnSurface(nx.zone)}">
+        <div class="next-row">
+          <div class="sw" style="--c:${nx.zone.color}"></div>
+          <div><span>Next up</span><b>${nx.zone.name} · Set ${nx.set}/${nx.sets}</b><span>Lubang ${nx.zone.hole.toLowerCase()} · ${nx.target} reps</span></div>
+        </div>
+        ${boardSVG(nx.zone, nx.pos)}
+        <span class="next-pos">Posisi ${pad2(nx.pos + 1)} · ${nx.zone.positions[nx.pos].name}</span>
       </div>
     </div>
     <div class="rest-actions">
@@ -833,7 +989,7 @@ function renderRest(st) {
 
 async function quitSession() {
   const any = Object.values(W.reps).some((n) => n > 0) || W.count > 0;
-  const ok = await ask('Keluar sesi?', any ? 'Reps yang dah buat akan disimpan, tapi tak dikira untuk naik level.' : 'Sesi ni belum ada rep lagi.', 'Keluar', 'Sambung');
+  const ok = await ask('Keluar sesi?', any ? 'Reps yang dah buat akan disimpan, tapi sesi ni tak dikira untuk naik level.' : 'Sesi ni belum ada rep lagi.', 'Keluar', 'Sambung');
   if (!ok) return;
   const st = W.steps[W.i];
   if (st && st.type === 'set' && W.count > 0) { W.reps[st.zone.id] += W.count; W.targets[st.zone.id] += st.target; }
@@ -851,10 +1007,12 @@ function finish(complete) {
 
   if (total === 0) return closeWork();
 
-  const session = { date: new Date().toISOString(), dur, total, reps: W.reps, targets: W.targets, level: S.level, complete };
+  const session = { date: new Date().toISOString(), dur, total, reps: W.reps, targets: W.targets, level: S.level, complete, kind: plan ? 'bebas' : 'penuh' };
+  if (plan) session.zone = plan.zone.id;
   S.sessions.push(session);
   let leveled = false;
-  if (complete && target > 0 && total / target >= 0.9) {
+  // Only full 4-zone sessions count towards the next level
+  if (!plan && complete && target > 0 && total / target >= 0.9) {
     S.levelProgress++;
     if (S.levelProgress >= SESSIONS_PER_LEVEL && S.level < LEVELS.length) { S.level++; S.levelProgress = 0; leveled = true; }
     if (S.level >= LEVELS.length) S.levelProgress = Math.min(S.levelProgress, SESSIONS_PER_LEVEL);
@@ -868,7 +1026,7 @@ function renderDone(s, leveled) {
   setWorkColors(null);
   const w = $('#work');
   w.classList.remove('touch');
-  const rows = ZONES.map((z) => {
+  const rows = ZONES.filter((z) => s.targets[z.id] > 0).map((z) => {
     const t = s.targets[z.id] || 0;
     const p = t ? Math.min(100, (s.reps[z.id] / t) * 100) : 0;
     return `<div class="zrow" style="--c:${z.color}"><span>${z.name}</span><div class="bar"><i data-w="${p}"></i></div><span>${s.reps[z.id]}/${t}</span></div>`;
@@ -881,7 +1039,7 @@ function renderDone(s, leveled) {
         <h2 class="display">${s.complete ? 'Siap. Power!' : 'Ok, rehat dulu.'}</h2>
       </div>
       <div class="done-total"><span class="dot">${s.total}</span><small>reps</small></div>
-      <p class="done-meta">${fmtTime(s.dur)} min · Level ${pad2(s.level)} · streak ${streak()} hari</p>
+      <p class="done-meta">${fmtTime(s.dur)} min · ${s.kind === 'bebas' ? `Mode Bebas · ${ZONE[s.zone].name}` : `Level ${pad2(s.level)}`} · streak ${streak()} hari</p>
       <section class="card">${rows}</section>
       ${leveled ? `<div class="lvup"><span class="dot">${pad2(S.level)}</span><div><b>Naik level!</b><span>${levelCfg().sets} set × ${levelCfg().reps} reps setiap zon mulai sesi depan.</span></div></div>` : ''}
     </div>
@@ -896,6 +1054,7 @@ function closeWork() {
   w.innerHTML = '';
   setWorkColors(null);
   document.body.style.overflow = '';
+  plan = null;
   go('home');
 }
 
