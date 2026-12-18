@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ms" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>TUBI</title>
+<meta name="description" content="TUBI — app tekan tubi untuk push-up board 4 warna.">
+<meta name="theme-color" content="#18161B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TUBI">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/doto.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script>
+  // Set the theme before first paint so there is no flash.
+  try {
+    var s = JSON.parse(localStorage.getItem('tubi.v1') || '{}');
+    var t = (s.settings && s.settings.theme) || 'auto';
+    if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+</head>
+<body>
+  <div id="app">
+    <main class="screen" id="screen-home" data-tab="home"></main>
+    <main class="screen" id="screen-progress" data-tab="progress" hidden></main>
+    <main class="screen" id="screen-settings" data-tab="settings" hidden></main>
+
+    <nav class="nav" id="nav" aria-label="Menu">
+      <button class="nav-btn is-active" data-go="home" aria-label="Home"></button>
+      <button class="nav-btn" data-go="progress" aria-label="Progress"></button>
+      <button class="nav-btn" data-go="settings" aria-label="Setting"></button>
+    </nav>
+  </div>
+
+  <!-- Overlays -->
+  <div class="sheet-wrap" id="setup" hidden></div>
+  <section class="work" id="work" hidden></section>
+  <div class="sheet-wrap" id="dialog" hidden></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
