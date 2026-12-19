@@ -111,6 +111,7 @@ const I = {
   minus: svg('<path d="M6 12h12"/>'),
   plus: svg('<path d="M12 6v12M6 12h12"/>'),
   arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  trash: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'),
   rotate: svg('<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>'),
 };
 const MARK = `<svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
@@ -497,6 +498,7 @@ function renderProgress() {
           <div class="mini-zones" aria-hidden="true">${bars}</div>
           <div class="when"><b>${DAY_NAME[mondayIndex(d)]}, ${d.getDate()} ${MONTH[d.getMonth()]}</b><span>${s.kind === 'bebas' && ZONE[s.zone] ? `Bebas · ${ZONE[s.zone].name}` : `Level ${pad2(s.level)}`} · ${fmtTime(s.dur)} min${s.complete ? '' : ' · tak habis'}</span></div>
           <div class="r"><span class="dot">${s.total}</span><small>reps</small></div>
+          <button class="hist-del" data-del="${S.sessions.indexOf(s)}" aria-label="Padam sesi ${DAY_NAME[mondayIndex(d)]} ${d.getDate()} ${MONTH[d.getMonth()]}">${I.trash}</button>
         </li>`;
       }).join('')}</ul>`
     : `<p class="empty">Belum ada sesi lagi. Jom buat yang pertama!</p>`;
@@ -511,7 +513,7 @@ function renderProgress() {
     <div class="group-title eyebrow">Zon otot · % target tercapai</div>
     ${zoneCards}
     <div class="group-title eyebrow">Sejarah</div>
-    <section class="card">${hist}</section>
+    <section class="card">${hist}${S.sessions.length ? '<button class="btn-danger hist-clear" id="clearHist">Padam semua sejarah</button>' : ''}</section>
   `;
 
   // Tooltip on tap / hover
@@ -532,6 +534,25 @@ function renderProgress() {
     r.addEventListener('pointerdown', () => show(+r.dataset.i));
   });
   wrap.addEventListener('pointerleave', hide);
+
+  // Delete one session (with undo), or clear all history (level stays)
+  $$('[data-del]').forEach((b) => {
+    b.onclick = () => {
+      const i = +b.dataset.del;
+      const removed = S.sessions.splice(i, 1)[0];
+      save();
+      renderProgress();
+      toast('Sesi dipadam', 'Undo', () => { S.sessions.splice(i, 0, removed); save(); render(); });
+    };
+  });
+  const clear = $('#clearHist');
+  if (clear) {
+    clear.onclick = async () => {
+      const n = S.sessions.length;
+      const ok = await ask('Padam semua sejarah?', `${n} sesi akan dipadam, termasuk streak dan carta. Level kau kekal.`, 'Ya, padam semua');
+      if (ok) { S.sessions = []; save(); renderProgress(); toast('Semua sejarah dipadam'); }
+    };
+  }
 }
 
 /* ==========================================================
@@ -606,6 +627,21 @@ function renderSettings() {
     const ok = await ask('Reset semua?', 'Semua sesi, streak dan level akan dipadam. Tak boleh undo.', 'Ya, reset');
     if (ok) { const keep = S.settings; S = JSON.parse(JSON.stringify(DEFAULTS)); S.settings = keep; save(); renderSettings(); }
   };
+}
+
+/* ==========================================================
+   Toast
+   ========================================================== */
+let toastTimer = null;
+function toast(msg, action, fn) {
+  let t = $('#toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.innerHTML = `<span>${msg}</span>${action ? `<button>${action}</button>` : ''}`;
+  const hide = () => t.classList.remove('show');
+  if (action) t.querySelector('button').onclick = () => { clearTimeout(toastTimer); hide(); fn(); };
+  requestAnimationFrame(() => t.classList.add('show'));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hide, action ? 5000 : 2500);
 }
 
 /* ==========================================================

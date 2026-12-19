@@ -514,3 +514,21 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 .w-board { margin: 14px 0 0; display: flex; flex-direction: column; gap: 6px; }
 .w-board svg { max-width: 340px; }
 .w-board span { font-size: 13px; font-weight: 600; opacity: .8; }
+
+/* ============ History delete + toast ============ */
+.hist-del { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--text-3); flex: none; margin-right: -8px; transition: background .2s, color .2s; }
+.hist-del:active { background: var(--surface-2); color: var(--accent-text); }
+.hist-del svg { width: 18px; height: 18px; }
+.hist-clear { display: block; margin: 8px auto 0; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--safe-b) + 92px); z-index: 50;
+  transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 14px; white-space: nowrap;
+  background: var(--text); color: var(--bg); box-shadow: var(--shadow);
+  border-radius: 99px; padding: 8px 8px 8px 18px; min-height: 50px;
+  font-size: 14px; font-weight: 600;
+  transition: opacity .3s var(--ease), transform .3s var(--ease);
+}
+.toast:not(:has(button)) { padding-right: 18px; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.toast button { height: 34px; padding: 0 16px; border-radius: 99px; background: var(--coral); color: var(--ink-dark); font-weight: 650; }
