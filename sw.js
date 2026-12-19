@@ -1,5 +1,5 @@
 // TUBI service worker: cache the app shell so it opens offline.
-const CACHE = 'tubi-v3';
+const CACHE = 'tubi-v4';
 const ASSETS = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'fonts/doto.woff2', 'fonts/anton.woff2', 'fonts/inter.woff2',

@@ -143,10 +143,21 @@ svg { display: block; }
 .hero-meta { margin: 14px 0 16px; font-size: 13px; font-weight: 500; opacity: .78; }
 .zone-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 18px; }
 .zone-chip { display: flex; flex-direction: column; gap: 6px; font-size: 11px; font-weight: 600; }
-.zone-chip i {
-  display: block; height: 8px; border-radius: 99px;
+.zone-chip i { position: relative; display: block; height: 8px; border-radius: 99px; overflow: hidden; background: rgba(42, 33, 40, .1); }
+.zone-chip i b {
+  position: absolute; left: 0; top: 0; bottom: 0; width: var(--w, 0%); border-radius: 99px;
   background: var(--c); box-shadow: inset 0 0 0 1.5px rgba(42, 33, 40, .28);
+  transition: width .8s var(--ease);
 }
+.zone-chip span { display: flex; flex-direction: column; gap: 5px; }
+.zone-chip em { font-style: normal; font-size: 20px; }
+.rec-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  margin: 16px 0 16px; padding: 12px 14px; border-radius: 18px; background: rgba(42, 33, 40, .08);
+}
+.rec-stats .dot { display: block; font-size: 24px; }
+.rec-stats small { display: block; margin-top: 6px; font-size: 11px; font-weight: 600; opacity: .7; }
+.btn-go span:first-child { font-size: 15px; }
 .btn-go {
   width: 100%; height: 58px; border-radius: 99px;
   background: var(--ink-dark); color: var(--blush);

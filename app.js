@@ -354,6 +354,16 @@ function renderHome() {
     : `${left} sesi lagi untuk naik ke Level ${pad2(Math.min(S.level + 1, LEVELS.length))}.`;
   const st = streak();
 
+  // Today's record
+  const yday = new Date(today); yday.setDate(today.getDate() - 1);
+  const onDay = (k) => S.sessions.filter((s) => dayKey(new Date(s.date)) === k);
+  const todays = onDay(dayKey(today));
+  const tReps = todays.reduce((a, s) => a + s.total, 0);
+  const tDur = todays.reduce((a, s) => a + (s.dur || 0), 0);
+  const diff = tReps - onDay(dayKey(yday)).reduce((a, s) => a + s.total, 0);
+  const zReps = Object.fromEntries(ZONES.map((z) => [z.id, todays.reduce((a, s) => a + (s.reps[z.id] || 0), 0)]));
+  const zMax = Math.max(1, ...Object.values(zReps));
+
   $('#screen-home').innerHTML = `
     <header class="topbar">
       <div class="brand">${MARK}<span class="brand-name">TUBI</span></div>
@@ -368,16 +378,20 @@ function renderHome() {
     <section class="hero">
       <div class="hero-row">
         <div>
-          <div class="eyebrow">Today's session · Level ${pad2(S.level)}</div>
-          <h2 class="display">4 Zon.<br>Satu Sesi.</h2>
+          <div class="eyebrow">Today's record · ${DAY_NAME[mondayIndex(today)]}, ${today.getDate()} ${MONTH[today.getMonth()]}</div>
+          <h2 class="display">Rekod<br>Hari Ni.</h2>
         </div>
-        <div class="hero-total"><span class="dot">${sessionTarget()}</span><small>reps</small></div>
+        <div class="hero-total"><span class="dot">${tReps}</span><small>reps</small></div>
       </div>
-      <p class="hero-meta">${L.sets} set × ${L.reps} reps setiap zon · ~${estimateMin()} min</p>
+      <div class="rec-stats">
+        <div><span class="dot">${pad2(todays.length)}</span><small>sesi</small></div>
+        <div><span class="dot">${fmtTime(tDur)}</span><small>minit</small></div>
+        <div><span class="dot">${diff > 0 ? '+' : ''}${diff}</span><small>vs semalam</small></div>
+      </div>
       <div class="zone-strip">
-        ${ZONES.map((z) => `<div class="zone-chip" style="--c:${z.color}"><i></i>${z.name}</div>`).join('')}
+        ${ZONES.map((z) => `<div class="zone-chip" style="--c:${z.color};--w:${((zReps[z.id] / zMax) * 100).toFixed(0)}%"><i><b></b></i><span>${z.name}<em class="dot">${zReps[z.id]}</em></span></div>`).join('')}
       </div>
-      <button class="btn-go" id="startBtn"><span>Jom Mula</span><span class="go-ico">${I.play}</span></button>
+      <button class="btn-go" id="startBtn"><span>Sesi penuh · ${L.sets}×${L.reps} · ~${estimateMin()} min</span><span class="go-ico">${I.play}</span></button>
     </section>
 
     <section class="card">
