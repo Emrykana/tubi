@@ -442,13 +442,16 @@ function renderHome() {
    Progress
    ========================================================== */
 function chart7() {
+  // The week runs Saturday to Friday (Sabtu, Ahad, Isnin ... Jumaat)
   const days = [];
-  for (let k = 6; k >= 0; k--) {
-    const d = new Date();
-    d.setDate(d.getDate() - k);
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 1) % 7));
+  for (let k = 0; k < 7; k++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + k);
     const key = dayKey(d);
     const reps = S.sessions.filter((s) => dayKey(new Date(s.date)) === key).reduce((a, s) => a + s.total, 0);
-    days.push({ key, reps, label: DAY_SHORT[mondayIndex(d)], name: DAY_NAME[mondayIndex(d)], today: k === 0 });
+    days.push({ key, reps, label: DAY_SHORT[mondayIndex(d)], name: DAY_NAME[mondayIndex(d)], today: key === dayKey(now), future: d > now });
   }
   const Wd = 320, H = 160, padB = 26, padT = 24, bw = 16;
   const base = H - padB;
@@ -466,18 +469,18 @@ function chart7() {
       bars += `<path class="bar" data-i="${i}" d="M${xL},${base} V${y + r} Q${xL},${y} ${xL + r},${y} H${xL + bw - r} Q${xL + bw},${y} ${xL + bw},${y + r} V${base} Z"/>`;
       if (x.reps === max && !top) top = `<text class="val" x="${cx}" y="${y - 8}" text-anchor="middle">${x.reps}</text>`;
     } else {
-      bars += `<rect class="stub" x="${xL}" y="${base - 3}" width="${bw}" height="3" rx="1.5"/>`;
+      bars += `<rect class="stub${x.future ? ' future' : ''}" x="${xL}" y="${base - 3}" width="${bw}" height="3" rx="1.5"/>`;
     }
-    labels += `<text class="axis ${x.today ? 'today' : ''}" x="${cx}" y="${H - 6}" text-anchor="middle">${x.label}</text>`;
+    labels += `<text class="axis ${x.today ? 'today' : ''}${x.future ? ' future' : ''}" x="${cx}" y="${H - 6}" text-anchor="middle">${x.label}</text>`;
     hits += `<rect data-i="${i}" x="${step * i}" y="0" width="${step}" height="${H}" fill="transparent"/>`;
   });
   const total = days.reduce((a, x) => a + x.reps, 0);
-  const table = `<table class="sr-only"><caption>Reps 7 hari</caption><tr><th>Hari</th><th>Reps</th></tr>${days.map((x) => `<tr><td>${x.name}</td><td>${x.reps}</td></tr>`).join('')}</table>`;
+  const table = `<table class="sr-only"><caption>Reps minggu ni (Sabtu hingga Jumaat)</caption><tr><th>Hari</th><th>Reps</th></tr>${days.map((x) => `<tr><td>${x.name}</td><td>${x.reps}</td></tr>`).join('')}</table>`;
   return {
     total,
     days,
     html: `<div class="chart-wrap" id="chart">
-      <svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Reps 7 hari lepas, jumlah ${total}">
+      <svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Reps minggu ni, Sabtu hingga Jumaat, jumlah ${total}">
         <line class="base" x1="0" x2="${Wd}" y1="${base + 0.5}" y2="${base + 0.5}"/>
         ${bars}${top}${labels}<g class="hits">${hits}</g>
       </svg>
@@ -521,7 +524,7 @@ function renderProgress() {
     <header class="topbar"><div class="brand">${MARK}<span class="brand-name">TUBI</span></div></header>
     <h1 class="page-title display">Progress</h1>
     <section class="card">
-      <div class="card-head"><h3 class="card-title">Reps · 7 hari</h3><div class="total-chip"><span class="dot">${c.total}</span><small>reps</small></div></div>
+      <div class="card-head"><h3 class="card-title">Reps · minggu ni</h3><div class="total-chip"><span class="dot">${c.total}</span><small>reps</small></div></div>
       ${c.html}
     </section>
     <div class="group-title eyebrow">Zon otot · % target tercapai</div>
@@ -536,7 +539,7 @@ function renderProgress() {
   const show = (i) => {
     const x = c.days[i];
     const box = wrap.getBoundingClientRect();
-    tip.textContent = `${x.name} · ${x.reps} reps`;
+    tip.textContent = x.future ? `${x.name} · belum sampai` : `${x.name} · ${x.reps} reps`;
     tip.style.left = `${((i + 0.5) / 7) * box.width}px`;
     tip.style.top = '0px';
     tip.style.opacity = 1;

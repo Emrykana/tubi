@@ -232,6 +232,8 @@ svg { display: block; }
 .chart-wrap .bar { fill: var(--coral); transition: opacity .2s; }
 .chart-wrap .bar.dim { opacity: .35; }
 .chart-wrap .stub { fill: var(--surface-2); }
+.chart-wrap .stub.future { opacity: .45; }
+.chart-wrap .axis.future { opacity: .55; }
 .tip {
   position: absolute; transform: translate(-50%, -100%);
   background: var(--text); color: var(--bg);
