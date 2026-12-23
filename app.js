@@ -275,6 +275,8 @@ class DarkSensor {
    ========================================================== */
 const dayKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const mondayIndex = (d) => (d.getDay() + 6) % 7;
+// Weeks start on Saturday (Sabtu)
+const startOfWeek = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 1) % 7));
 function greeting() {
   const h = new Date().getHours();
   if (h < 12) return 'Selamat pagi';
@@ -329,14 +331,14 @@ function renderHome() {
   const L = levelCfg();
   const days = doneDays();
   const today = new Date();
-  const monday = new Date(today);
-  monday.setDate(today.getDate() - mondayIndex(today));
-  const week = DAY_SHORT.map((lbl, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
+  // The week runs Saturday to Friday, same as the progress chart
+  const weekStart = startOfWeek(today);
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(weekStart);
+    d.setDate(weekStart.getDate() + i);
     const k = dayKey(d);
     const cls = [days.has(k) ? 'done' : '', k === dayKey(today) ? 'today' : ''].join(' ');
-    return `<div class="day ${cls}"><b>${I.check}</b>${lbl}</div>`;
+    return `<div class="day ${cls}"><b>${I.check}</b>${DAY_SHORT[mondayIndex(d)]}</div>`;
   }).join('');
 
   const levels = LEVELS.map((_, i) => {
@@ -445,7 +447,7 @@ function chart7() {
   // The week runs Saturday to Friday (Sabtu, Ahad, Isnin ... Jumaat)
   const days = [];
   const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 1) % 7));
+  const start = startOfWeek(now);
   for (let k = 0; k < 7; k++) {
     const d = new Date(start);
     d.setDate(start.getDate() + k);
